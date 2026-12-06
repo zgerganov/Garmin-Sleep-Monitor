@@ -1,0 +1,2355 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Garmin Sleep Mentor</title>
+  <style>
+    /* --- Design Tokens & Reset --- */
+    :root {
+      --bg-base: #0b1120;
+      --bg-card: #131c31;
+      --bg-card-alt: #18233c;
+      --bg-input: #0e1628;
+      --border: rgba(148, 163, 184, 0.16);
+      --border-strong: rgba(148, 163, 184, 0.28);
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --teal: #14b8a6;
+      --cyan: #22d3ee;
+      --emerald: #10b981;
+      --amber: #f59e0b;
+      --rose: #fb7185;
+      --radius-lg: 20px;
+      --radius-md: 14px;
+      --radius-sm: 10px;
+      --shadow-card: 0 10px 28px rgba(2, 6, 23, 0.35);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      max-width: 100%;
+      overflow-x: hidden;
+      background-color: var(--bg-base);
+      color: var(--text-primary);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -webkit-tap-highlight-color: transparent;
+      line-height: 1.45;
+    }
+
+    body {
+      min-height: 100vh;
+      padding-bottom: 96px;
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      background: none;
+    }
+
+    /* --- Sticky Top Header --- */
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(11, 17, 32, 0.9);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+    }
+
+    .header-inner {
+      max-width: 780px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .brand-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #22d3ee 0%, #10b981 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 6px 18px rgba(20, 184, 166, 0.28);
+      color: #06131f;
+    }
+
+    .brand-text {
+      min-width: 0;
+    }
+
+    .brand-title {
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      color: #ffffff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .brand-sub {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 2px;
+      font-size: 11px;
+      color: var(--text-secondary);
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background-color: var(--amber);
+      flex-shrink: 0;
+    }
+
+    .status-dot.synced {
+      background-color: var(--emerald);
+    }
+
+    .tz-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(34, 211, 238, 0.12);
+      border: 1px solid rgba(34, 211, 238, 0.3);
+      color: var(--cyan);
+      font-weight: 600;
+      font-size: 11px;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .icon-btn {
+      width: 42px;
+      height: 42px;
+      border-radius: 999px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-strong);
+      color: var(--text-primary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.15s ease, transform 0.1s ease, border-color 0.15s ease;
+    }
+
+    .icon-btn:hover {
+      background: var(--bg-card-alt);
+      border-color: var(--cyan);
+    }
+
+    .icon-btn:active {
+      transform: scale(0.95);
+    }
+
+    /* --- Main Container --- */
+    .main-wrap {
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      box-shadow: var(--shadow-card);
+    }
+
+    /* --- Control Bar --- */
+    .control-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .section-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-secondary);
+    }
+
+    .segmented {
+      display: inline-flex;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 3px;
+      gap: 3px;
+    }
+
+    .seg-btn {
+      padding: 6px 12px;
+      border-radius: 9px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      transition: all 0.15s ease;
+    }
+
+    .seg-btn:hover {
+      color: #ffffff;
+    }
+
+    .seg-btn.active {
+      background: var(--cyan);
+      color: #06131f;
+    }
+
+    .control-buttons {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+
+    @media (min-width: 560px) {
+      .control-buttons {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 12px 16px;
+      border-radius: var(--radius-md);
+      background: linear-gradient(135deg, #22d3ee 0%, #10b981 100%);
+      color: #05131f;
+      font-size: 14px;
+      font-weight: 800;
+      transition: opacity 0.15s ease, transform 0.1s ease;
+    }
+
+    .btn-primary:hover {
+      opacity: 0.94;
+    }
+
+    .btn-primary:active {
+      transform: scale(0.98);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .btn-outline {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 12px 16px;
+      border-radius: var(--radius-md);
+      background: var(--bg-card-alt);
+      border: 1px solid rgba(16, 185, 129, 0.38);
+      color: var(--emerald);
+      font-size: 14px;
+      font-weight: 700;
+      transition: background 0.15s ease, transform 0.1s ease;
+    }
+
+    .btn-outline:hover {
+      background: rgba(16, 185, 129, 0.1);
+    }
+
+    .btn-outline:active {
+      transform: scale(0.98);
+    }
+
+    /* --- Status / Error Banner & Diagnostics --- */
+    .banner-area {
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .banner-area.visible {
+      display: flex;
+    }
+
+    .alert-box {
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      font-size: 13px;
+      font-weight: 500;
+      border: 1px solid transparent;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .alert-box.info {
+      background: rgba(34, 211, 238, 0.12);
+      border-color: rgba(34, 211, 238, 0.35);
+      color: #cffafe;
+    }
+
+    .alert-box.success {
+      background: rgba(16, 185, 129, 0.14);
+      border-color: rgba(16, 185, 129, 0.4);
+      color: #d1fae5;
+    }
+
+    .alert-box.error {
+      background: rgba(244, 63, 94, 0.15);
+      border-color: rgba(244, 63, 94, 0.45);
+      color: #ffe4e6;
+    }
+
+    .alert-box.warning {
+      background: rgba(245, 158, 11, 0.14);
+      border-color: rgba(245, 158, 11, 0.42);
+      color: #fef3c7;
+    }
+
+    .alert-close {
+      color: inherit;
+      opacity: 0.8;
+      font-size: 15px;
+      font-weight: 700;
+      padding: 0 4px;
+    }
+
+    .diag-panel {
+      display: none;
+      background: var(--bg-input);
+      border: 1px solid rgba(245, 158, 11, 0.38);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      font-size: 12px;
+    }
+
+    .diag-panel.visible {
+      display: block;
+    }
+
+    .diag-panel summary {
+      cursor: pointer;
+      font-weight: 700;
+      color: #fcd34d;
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .diag-log {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px;
+      color: #cbd5e1;
+      white-space: pre-wrap;
+      word-break: break-word;
+      max-height: 220px;
+      overflow-y: auto;
+    }
+
+    /* --- KPI Grid (Strictly 2x2 on >= 640px, 1 col on mobile) --- */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+
+    @media (min-width: 640px) {
+      .kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    .kpi-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .kpi-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      border: 1px solid transparent;
+    }
+
+    .badge-emerald {
+      background: rgba(16, 185, 129, 0.14);
+      border-color: rgba(16, 185, 129, 0.35);
+      color: #6ee7b7;
+    }
+
+    .badge-cyan {
+      background: rgba(34, 211, 238, 0.14);
+      border-color: rgba(34, 211, 238, 0.35);
+      color: #67e8f9;
+    }
+
+    .badge-amber {
+      background: rgba(245, 158, 11, 0.14);
+      border-color: rgba(245, 158, 11, 0.35);
+      color: #fcd34d;
+    }
+
+    .kpi-main {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .kpi-big {
+      font-size: 26px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: #ffffff;
+    }
+
+    .kpi-unit {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-left: 3px;
+    }
+
+    .kpi-secondary-val {
+      font-size: 18px;
+      font-weight: 800;
+    }
+
+    .kpi-sub {
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      padding-top: 8px;
+      border-top: 1px solid rgba(148, 163, 184, 0.12);
+    }
+
+    .kpi-sub strong {
+      color: var(--text-primary);
+    }
+
+    .schedule-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .schedule-arrow {
+      color: var(--text-muted);
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .text-cyan { color: var(--cyan); }
+    .text-emerald { color: var(--emerald); }
+    .text-rose { color: var(--rose); }
+    .text-amber { color: var(--amber); }
+
+    /* --- Charts Grid --- */
+    .charts-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+
+    @media (min-width: 640px) {
+      .charts-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    .chart-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+
+    .chart-box {
+      width: 100%;
+      height: 165px;
+    }
+
+    /* --- Subjective Check-In --- */
+    .checkin-list {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      margin-top: 12px;
+    }
+
+    .checkin-item label {
+      display: block;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #cbd5e1;
+      margin-bottom: 7px;
+    }
+
+    .pill-row {
+      display: grid;
+      gap: 8px;
+    }
+
+    .pill-row.cols-2 { grid-template-columns: repeat(2, 1fr); }
+    .pill-row.cols-3 { grid-template-columns: repeat(3, 1fr); }
+    .pill-row.cols-4 { grid-template-columns: repeat(4, 1fr); }
+    .pill-row.cols-5 { grid-template-columns: repeat(5, 1fr); }
+
+    .pill-btn {
+      padding: 10px 8px;
+      border-radius: 12px;
+      background: var(--bg-input);
+      border: 1px solid var(--border-strong);
+      color: var(--text-secondary);
+      font-size: 13px;
+      font-weight: 700;
+      transition: all 0.15s ease;
+    }
+
+    .pill-btn:hover {
+      border-color: var(--cyan);
+      color: #ffffff;
+    }
+
+    .pill-btn.active {
+      background: rgba(34, 211, 238, 0.18);
+      border-color: var(--cyan);
+      color: var(--cyan);
+    }
+
+    /* --- Daily Breakdown Table --- */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      margin-top: 10px;
+    }
+
+    table {
+      width: 100%;
+      min-width: 560px;
+      border-collapse: collapse;
+      font-size: 12.5px;
+    }
+
+    thead th {
+      text-align: center;
+      padding: 8px 6px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+      border-bottom: 1px solid var(--border-strong);
+      white-space: nowrap;
+    }
+
+    thead th:first-child, tbody td:first-child,
+    thead th:last-child, tbody td:last-child {
+      text-align: left;
+    }
+
+    tbody td {
+      padding: 10px 6px;
+      text-align: center;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.1);
+      white-space: nowrap;
+    }
+
+    tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    tbody tr:hover {
+      background: rgba(30, 41, 59, 0.45);
+    }
+
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    /* --- Sticky Bottom Action Bar --- */
+    .bottom-bar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 35;
+      background: rgba(11, 17, 32, 0.92);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-top: 1px solid var(--border);
+      padding: 12px 16px;
+    }
+
+    .bottom-inner {
+      max-width: 780px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn-preview {
+      padding: 13px 16px;
+      border-radius: var(--radius-md);
+      background: var(--bg-card);
+      border: 1px solid var(--border-strong);
+      color: var(--text-primary);
+      font-size: 13px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .btn-preview:hover {
+      background: var(--bg-card-alt);
+    }
+
+    .btn-copy-wide {
+      flex: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 13px 16px;
+      border-radius: var(--radius-md);
+      background: var(--emerald);
+      color: #051610;
+      font-size: 14px;
+      font-weight: 800;
+      box-shadow: 0 6px 20px rgba(16, 185, 129, 0.25);
+      transition: opacity 0.15s ease, transform 0.1s ease;
+    }
+
+    .btn-copy-wide:hover {
+      opacity: 0.94;
+    }
+
+    .btn-copy-wide:active {
+      transform: scale(0.99);
+    }
+
+    /* --- Modals --- */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(2, 6, 23, 0.78);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      align-items: flex-end;
+      justify-content: center;
+      padding: 0;
+    }
+
+    @media (min-width: 600px) {
+      .modal-backdrop {
+        align-items: center;
+        padding: 16px;
+      }
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-dialog {
+      width: 100%;
+      max-width: 520px;
+      max-height: 92vh;
+      overflow-y: auto;
+      background: var(--bg-card);
+      border: 1px solid var(--border-strong);
+      border-radius: 24px 24px 0 0;
+      padding: 20px;
+      box-shadow: 0 24px 50px rgba(0, 0, 0, 0.55);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    @media (min-width: 600px) {
+      .modal-dialog {
+        border-radius: 24px;
+      }
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .modal-title {
+      font-size: 16px;
+      font-weight: 800;
+      color: #ffffff;
+    }
+
+    .modal-subtitle {
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    .modal-close {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: var(--bg-card-alt);
+      color: var(--text-secondary);
+      font-size: 16px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .modal-close:hover {
+      color: #ffffff;
+      background: #253454;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .field label {
+      font-size: 12px;
+      font-weight: 700;
+      color: #e2e8f0;
+    }
+
+    .field-hint {
+      font-size: 11px;
+      color: var(--text-secondary);
+    }
+
+    .input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .text-input, .select-input, .textarea-input {
+      width: 100%;
+      background: var(--bg-input);
+      border: 1px solid var(--border-strong);
+      border-radius: 12px;
+      padding: 11px 13px;
+      font-size: 13.5px;
+      color: #ffffff;
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+
+    .text-input:focus, .select-input:focus, .textarea-input:focus {
+      border-color: var(--cyan);
+    }
+
+    .text-input.with-btn {
+      padding-right: 78px;
+    }
+
+    .input-inline-btn {
+      position: absolute;
+      right: 8px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      background: var(--bg-card-alt);
+      color: var(--cyan);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .token-box {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .token-info {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .token-label {
+      font-size: 11px;
+      color: var(--text-secondary);
+    }
+
+    .token-status {
+      font-size: 12.5px;
+      font-weight: 700;
+      margin-top: 2px;
+    }
+
+    .btn-test {
+      padding: 9px 13px;
+      border-radius: 10px;
+      background: var(--cyan);
+      color: #06131f;
+      font-size: 12px;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+
+    .btn-test:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .modal-footer {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding-top: 4px;
+    }
+
+    .btn-save {
+      flex: 1;
+      padding: 12px 16px;
+      border-radius: 12px;
+      background: var(--emerald);
+      color: #051610;
+      font-size: 14px;
+      font-weight: 800;
+    }
+
+    .btn-danger {
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: rgba(244, 63, 94, 0.14);
+      border: 1px solid rgba(244, 63, 94, 0.35);
+      color: var(--rose);
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .preview-pre {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11.5px;
+      color: #cbd5e1;
+      white-space: pre-wrap;
+      word-break: break-word;
+      max-height: 55vh;
+      overflow-y: auto;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .spinning {
+      animation: spin 0.9s linear infinite;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 1. Sticky Top Header -->
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <div class="brand-title">Garmin Sleep Mentor</div>
+          <div class="brand-sub">
+            <span id="statusDot" class="status-dot"></span>
+            <span id="statusText">Демо данни</span>
+            <span class="tz-pill">🌐 <span id="activeTzText">Europe/Sofia</span></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button id="openJsonBtn" type="button" class="icon-btn" title="Импорт на JSON данни" aria-label="Импорт на JSON данни">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path>
+            <rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect>
+          </svg>
+        </button>
+        <button id="openSettingsBtn" type="button" class="icon-btn" title="Настройки" aria-label="Настройки">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="main-wrap">
+
+    <!-- 2. Control Bar Card -->
+    <section class="card">
+      <div class="control-top">
+        <span class="section-label">Обхват на данните</span>
+        <div class="segmented" role="group" aria-label="Избор на период">
+          <button type="button" class="seg-btn active" data-days="7">7 дни</button>
+          <button type="button" class="seg-btn" data-days="14">14 дни</button>
+          <button type="button" class="seg-btn" data-days="30">30 дни</button>
+        </div>
+      </div>
+
+      <div class="control-buttons">
+        <button id="syncBtn" type="button" class="btn-primary">
+          <svg id="syncIcon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="23 4 23 10 17 10"></polyline>
+            <polyline points="1 20 1 14 7 14"></polyline>
+            <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+          </svg>
+          <span id="syncBtnLabel">Синхронизирай</span>
+        </button>
+
+        <button id="topCopyBtn" type="button" class="btn-outline">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+          </svg>
+          <span>Копирай отчет за ментора</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- 3. Status / Error Banner Area -->
+    <section id="bannerArea" class="banner-area">
+      <div id="alertBox" class="alert-box info">
+        <span id="alertText"></span>
+        <button id="closeAlertBtn" type="button" class="alert-close" aria-label="Затвори">✕</button>
+      </div>
+      <details id="diagPanel" class="diag-panel">
+        <summary>
+          <span>🔍 Техническа диагностика на API заявката</span>
+          <span style="font-weight:400; color:#94a3b8;">(натисни за детайли)</span>
+        </summary>
+        <div id="diagLog" class="diag-log"></div>
+      </details>
+    </section>
+
+    <!-- 4. KPI Grid (Strictly 4 flat sibling cards) -->
+    <section class="kpi-grid">
+      <!-- KPI Card 1 -->
+      <article class="kpi-card">
+        <div class="kpi-head">
+          <span class="section-label">Среден сън & Score</span>
+          <span id="kpiScoreBadge" class="badge badge-cyan">74/100</span>
+        </div>
+        <div class="kpi-main">
+          <div><span id="kpiSleepDuration" class="kpi-big">6ч 45м</span></div>
+          <span id="kpiSleepDelta" class="badge badge-amber">-45м от цел</span>
+        </div>
+        <div class="kpi-sub">Цел за оптимално възстановяване: <strong>7ч 30м</strong></div>
+      </article>
+
+      <!-- KPI Card 2 -->
+      <article class="kpi-card">
+        <div class="kpi-head">
+          <span class="section-label">Средно лягане–ставане</span>
+          <span id="kpiTzLabel" class="text-cyan" style="font-size:11px; font-weight:700;">Europe/Sofia</span>
+        </div>
+        <div class="schedule-row">
+          <div>
+            <div style="font-size:11px; color:#94a3b8;">Заспиване</div>
+            <div id="kpiAvgBed" class="kpi-big" style="font-size:22px;">~22:53</div>
+          </div>
+          <span class="schedule-arrow">→</span>
+          <div style="text-align:right;">
+            <div style="font-size:11px; color:#94a3b8;">Събуждане</div>
+            <div id="kpiAvgWake" class="kpi-big text-emerald" style="font-size:22px;">~06:03</div>
+          </div>
+        </div>
+        <div class="kpi-sub">Циркадна цел: <strong>22:25 – 06:00</strong></div>
+      </article>
+
+      <!-- KPI Card 3 -->
+      <article class="kpi-card">
+        <div class="kpi-head">
+          <span class="section-label">Нощен HRV & RHR</span>
+          <span id="kpiHrvBadge" class="badge badge-emerald">В норма</span>
+        </div>
+        <div class="kpi-main">
+          <div>
+            <span id="kpiAvgHrv" class="kpi-big">33</span>
+            <span class="kpi-unit">ms</span>
+          </div>
+          <div style="text-align:right;">
+            <span id="kpiAvgRhr" class="kpi-secondary-val text-rose">58</span>
+            <span class="kpi-unit">bpm</span>
+          </div>
+        </div>
+        <div class="kpi-sub">Базова линия HRV: <strong class="text-emerald">30–37 ms</strong></div>
+      </article>
+
+      <!-- KPI Card 4 -->
+      <article class="kpi-card">
+        <div class="kpi-head">
+          <span class="section-label">Body Battery & Стрес</span>
+          <span style="font-size:11px; color:#94a3b8;">Max / Min</span>
+        </div>
+        <div class="kpi-main">
+          <div>
+            <span id="kpiBbMax" class="kpi-big text-cyan">74</span>
+            <span style="color:#64748b; font-weight:700; margin:0 3px;">/</span>
+            <span id="kpiBbMin" class="kpi-secondary-val text-amber">17</span>
+          </div>
+          <div style="text-align:right;">
+            <div style="font-size:11px; color:#94a3b8;">Стрес</div>
+            <div id="kpiStress" class="kpi-secondary-val text-amber">25</div>
+          </div>
+        </div>
+        <div class="kpi-sub">Пик / минимум и среден дневен стрес</div>
+      </article>
+    </section>
+
+    <!-- 5. Charts Section (2 clean sibling cards) -->
+    <section class="charts-grid">
+      <article class="card">
+        <div class="chart-head">
+          <span class="section-label">Продължителност на съня и Sleep Score</span>
+          <span class="text-cyan" style="font-size:11px; font-weight:700;">Цел 7.5ч</span>
+        </div>
+        <div id="sleepChart" class="chart-box"></div>
+      </article>
+
+      <article class="card">
+        <div class="chart-head">
+          <span class="section-label">Тренд на нощен HRV (ms)</span>
+          <span class="text-emerald" style="font-size:11px; font-weight:700;">Норма 30–37</span>
+        </div>
+        <div id="hrvChart" class="chart-box"></div>
+      </article>
+    </section>
+
+    <!-- 6. Subjective Check-in Card -->
+    <section class="card">
+      <div class="kpi-head">
+        <div>
+          <div style="font-size:14px; font-weight:800; color:#fff;">Субективен чек-ин за днес</div>
+          <div style="font-size:11.5px; color:#94a3b8;">Запазва се автоматично и се включва в отчета</div>
+        </div>
+        <span class="badge badge-emerald">Активен</span>
+      </div>
+
+      <div class="checkin-list">
+        <div class="checkin-item">
+          <label>Нощни ставания до тоалетна:</label>
+          <div class="pill-row cols-4" data-checkin="nocturia">
+            <button type="button" class="pill-btn" data-val="0">0</button>
+            <button type="button" class="pill-btn" data-val="1">1</button>
+            <button type="button" class="pill-btn" data-val="2">2</button>
+            <button type="button" class="pill-btn" data-val="3+">3+</button>
+          </div>
+        </div>
+
+        <div class="checkin-item">
+          <label>Вечеря преди 20:00 ч. (без пушени меса):</label>
+          <div class="pill-row cols-2" data-checkin="earlyDinner">
+            <button type="button" class="pill-btn" data-val="Да">Да</button>
+            <button type="button" class="pill-btn" data-val="Не">Не</button>
+          </div>
+        </div>
+
+        <div class="checkin-item">
+          <label>Вечерни газове / подуване:</label>
+          <div class="pill-row cols-3" data-checkin="bloating">
+            <button type="button" class="pill-btn" data-val="Няма">Няма</button>
+            <button type="button" class="pill-btn" data-val="Леки">Леки</button>
+            <button type="button" class="pill-btn" data-val="Силни">Силни</button>
+          </div>
+        </div>
+
+        <div class="checkin-item">
+          <label>Дневна енергия (1–5):</label>
+          <div class="pill-row cols-5" data-checkin="energy">
+            <button type="button" class="pill-btn" data-val="1">1</button>
+            <button type="button" class="pill-btn" data-val="2">2</button>
+            <button type="button" class="pill-btn" data-val="3">3</button>
+            <button type="button" class="pill-btn" data-val="4">4</button>
+            <button type="button" class="pill-btn" data-val="5">5</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. Daily Breakdown Table Card -->
+    <section class="card">
+      <div class="kpi-head">
+        <span class="section-label">Разбивка по дни</span>
+        <span id="tableMeta" style="font-size:11.5px; color:#94a3b8;">7 дни • Europe/Sofia</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Дата</th>
+              <th>Сън (Score)</th>
+              <th>Лягане–Ставане</th>
+              <th>HRV</th>
+              <th>RHR</th>
+              <th>BB (Max/Min)</th>
+              <th>Стрес</th>
+              <th>Тренировка</th>
+            </tr>
+          </thead>
+          <tbody id="dailyTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- 8. Sticky Bottom Action Bar -->
+  <div class="bottom-bar">
+    <div class="bottom-inner">
+      <button id="openPreviewBtn" type="button" class="btn-preview">Преглед</button>
+      <button id="bottomCopyBtn" type="button" class="btn-copy-wide">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+          <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+        </svg>
+        <span id="bottomCopyLabel">Копирай отчет за ментора</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- MODAL 1: Settings -->
+  <div id="settingsModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div>
+          <h2 id="settingsModalTitle" class="modal-title">Garmin Personal API настройки</h2>
+          <p class="modal-subtitle">Ключът и настройките се пазят само локално в браузъра.</p>
+        </div>
+        <button type="button" class="modal-close" data-close-modal="settingsModal" aria-label="Затвори">✕</button>
+      </div>
+
+      <div class="field">
+        <label for="apiKeyInput">Personal API Key</label>
+        <div class="input-wrap">
+          <input id="apiKeyInput" type="password" class="text-input with-btn" autocomplete="off" spellcheck="false" placeholder="Постави своя Garmin Personal API ключ..." />
+          <button id="toggleApiKeyBtn" type="button" class="input-inline-btn">Покажи</button>
+        </div>
+        <span class="field-hint">Автоматично премахва интервали и водещ текст „ApiKey “.</span>
+      </div>
+
+      <div class="field">
+        <label for="proxyUrlInput">CORS Proxy URL</label>
+        <input id="proxyUrlInput" type="url" class="text-input" autocomplete="off" spellcheck="false" placeholder="https://garmin-proxy.z-gerganov.workers.dev/?url=" />
+        <span class="field-hint">Автоматично изчиства интервали и случайни точки в края.</span>
+      </div>
+
+      <div class="field">
+        <label for="timezoneSelect">Часова зона за съня</label>
+        <select id="timezoneSelect" class="select-input">
+          <option value="auto" id="autoTzOpt">Автоматично (текущата зона на устройството)</option>
+          <option value="Europe/Sofia">България / София (Europe/Sofia)</option>
+          <option value="Europe/Berlin">Централна Европа (Europe/Berlin)</option>
+          <option value="Europe/London">Лондон (Europe/London)</option>
+          <option value="Asia/Dubai">Дубай (Asia/Dubai)</option>
+          <option value="America/New_York">Ню Йорк (America/New_York)</option>
+          <option value="America/Los_Angeles">Лос Анджелис (America/Los_Angeles)</option>
+          <option value="Asia/Tokyo">Токио (Asia/Tokyo)</option>
+          <option value="UTC">UTC / GMT</option>
+        </select>
+        <span class="field-hint">При смяна и запазване часовете се преизчисляват веднага от кеша.</span>
+      </div>
+
+      <div class="token-box">
+        <div class="token-info">
+          <div class="token-label">Bearer Token статус (валиден 23 ч.)</div>
+          <div id="tokenStatusText" class="token-status">Няма активен токен</div>
+        </div>
+        <button id="testTokenBtn" type="button" class="btn-test">Тествай / Вземи Token</button>
+      </div>
+
+      <div class="modal-footer">
+        <button id="saveSettingsBtn" type="button" class="btn-save">Запази настройките</button>
+        <button id="clearSettingsBtn" type="button" class="btn-danger">Изчисти</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 2: JSON Import -->
+  <div id="jsonModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="jsonModalTitle">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div>
+          <h2 id="jsonModalTitle" class="modal-title">Ръчен импорт на JSON</h2>
+          <p class="modal-subtitle">Постави суров JSON от Apple Shortcuts или Garmin експорт.</p>
+        </div>
+        <button type="button" class="modal-close" data-close-modal="jsonModal" aria-label="Затвори">✕</button>
+      </div>
+
+      <div class="field">
+        <label for="jsonTextarea">JSON данни</label>
+        <textarea id="jsonTextarea" rows="7" class="textarea-input mono" placeholder='{"sleeps": [...], "dailies": [...], "hrv": [...], "activities": [...]}'></textarea>
+      </div>
+
+      <div class="modal-footer">
+        <button id="importJsonBtn" type="button" class="btn-save">Импортирай JSON</button>
+        <button id="loadDemoBtn" type="button" class="btn-preview">Демо данни</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 3: Markdown Preview -->
+  <div id="previewModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="previewModalTitle">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div>
+          <h2 id="previewModalTitle" class="modal-title">Преглед на Markdown отчета</h2>
+          <p class="modal-subtitle">Готов формат за директно поставяне в чата с ментора.</p>
+        </div>
+        <button type="button" class="modal-close" data-close-modal="previewModal" aria-label="Затвори">✕</button>
+      </div>
+
+      <pre id="previewPre" class="preview-pre"></pre>
+
+      <div class="modal-footer">
+        <button id="modalCopyBtn" type="button" class="btn-save">Копирай в клипборда</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * Garmin Sleep Mentor — Clean Single-File App
+     * Zero external dependencies, strict localStorage keys, multi-endpoint Garmin Personal API sync,
+     * dynamic IANA timezone conversion, inline SVG charts, and Markdown report export.
+     */
+
+    const KEYS = {
+      API_KEY: 'garmin_api_key',
+      PROXY: 'garmin_cors_proxy',
+      TOKEN: 'garmin_bearer_token',
+      TOKEN_EXP: 'garmin_token_exp',
+      TIMEZONE: 'garmin_timezone',
+      CACHED_RAW: 'garmin_cached_raw',
+      CHECKIN: 'garmin_checkin'
+    };
+
+    const API_BASE = 'https://personal.connectapi.garmin.com';
+    const TOKEN_URL = `${API_BASE}/personalapitoken-service/personal-api/personal-api-key/token`;
+
+    const state = {
+      days: 7,
+      isDemo: true,
+      tzSetting: 'auto',
+      rawPayload: null,
+      records: [],
+      checkin: {
+        nocturia: '1',
+        earlyDinner: 'Да',
+        bloating: 'Няма',
+        energy: '4'
+      }
+    };
+
+    /* --- Timezone & Formatting Helpers --- */
+    function getDeviceTimezone() {
+      try {
+        return Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Sofia';
+      } catch (_) {
+        return 'Europe/Sofia';
+      }
+    }
+
+    function getResolvedTimezone() {
+      const setting = state.tzSetting || 'auto';
+      if (setting === 'auto') return getDeviceTimezone();
+      try {
+        Intl.DateTimeFormat('bg-BG', { timeZone: setting });
+        return setting;
+      } catch (_) {
+        return getDeviceTimezone();
+      }
+    }
+
+    function toMs(val) {
+      if (val == null) return null;
+      if (typeof val === 'number') {
+        return val > 1e12 ? val : val * 1000;
+      }
+      if (typeof val === 'string') {
+        const s = val.trim();
+        if (!s) return null;
+        const normalized = (s.includes('T') ? s : s.replace(' ', 'T'));
+        const withZone = (normalized.endsWith('Z') || /[+-]\d{2}:?\d{2}$/.test(normalized)) ? normalized : `${normalized}Z`;
+        const ms = Date.parse(withZone);
+        return isNaN(ms) ? null : ms;
+      }
+      return null;
+    }
+
+    function formatTimeInTz(val, tz) {
+      const ms = toMs(val);
+      if (ms == null) return '--:--';
+      try {
+        return new Intl.DateTimeFormat('bg-BG', {
+          timeZone: tz,
+          hour: '2-digit',
+          minute: '2-digit',
+          hour12: false
+        }).format(new Date(ms));
+      } catch (_) {
+        return '--:--';
+      }
+    }
+
+    function formatYMDInTz(dateObj, tz) {
+      try {
+        return new Intl.DateTimeFormat('en-CA', {
+          timeZone: tz,
+          year: 'numeric',
+          month: '2-digit',
+          day: '2-digit'
+        }).format(dateObj);
+      } catch (_) {
+        return dateObj.toISOString().slice(0, 10);
+      }
+    }
+
+    function formatDurationHM(sec) {
+      if (!sec || sec <= 0) return '-';
+      const totalMins = Math.round(sec / 60);
+      const h = Math.floor(totalMins / 60);
+      const m = totalMins % 60;
+      return `${h}ч ${String(m).padStart(2, '0')}м`;
+    }
+
+    function formatDateShortBG(ymd) {
+      if (!ymd) return '-';
+      const months = ['яну', 'фев', 'мар', 'апр', 'май', 'юни', 'юли', 'авг', 'сеп', 'окт', 'ное', 'дек'];
+      const p = ymd.split('-');
+      if (p.length !== 3) return ymd;
+      return `${parseInt(p[2], 10)} ${months[parseInt(p[1], 10) - 1] || p[1]}`;
+    }
+
+    function computeAverageTime(times, isBedtime) {
+      const valid = times.filter(t => t && t.includes(':') && !t.includes('-'));
+      if (!valid.length) return '--:--';
+      let sum = 0;
+      valid.forEach(t => {
+        const [h, m] = t.split(':').map(Number);
+        let mins = h * 60 + m;
+        if (isBedtime && h < 12) mins += 1440;
+        sum += mins;
+      });
+      let avg = Math.round(sum / valid.length) % 1440;
+      if (avg < 0) avg += 1440;
+      return `${String(Math.floor(avg / 60)).padStart(2, '0')}:${String(avg % 60).padStart(2, '0')}`;
+    }
+
+    /* --- Sanitization & Proxy URL Builder --- */
+    function cleanApiKey(raw) {
+      return String(raw || '').trim().replace(/^ApiKey\s+/i, '').trim();
+    }
+
+    function cleanProxyUrl(raw) {
+      return String(raw || '').trim().replace(/=\.+$/, '=').replace(/\.+$/, '');
+    }
+
+    function buildRequestUrl(targetUrl, proxyUrl) {
+      const proxy = cleanProxyUrl(proxyUrl);
+      if (!proxy) return targetUrl;
+      if (proxy.includes('?url=')) {
+        return `${proxy}${encodeURIComponent(targetUrl)}`;
+      }
+      const sep = proxy.endsWith('/') ? '' : '/';
+      return `${proxy}${sep}?url=${encodeURIComponent(targetUrl)}`;
+    }
+
+    /* --- Demo Data (UTC timestamps so timezone switching works visibly) --- */
+    function getDemoPayload() {
+      return {
+        sleeps: [
+          { calendarDate: '2026-11-30', sleepTimeSeconds: 19620, sleepScores: { overall: { value: 62 } }, sleepStartTimestampGMT: '2026-11-29T21:33:00Z', sleepEndTimestampGMT: '2026-11-30T03:19:00Z' },
+          { calendarDate: '2026-12-01', sleepTimeSeconds: 24900, sleepScores: { overall: { value: 76 } }, sleepStartTimestampGMT: '2026-11-30T20:30:00Z', sleepEndTimestampGMT: '2026-12-01T03:37:00Z' },
+          { calendarDate: '2026-12-02', sleepTimeSeconds: 22740, sleepScores: { overall: { value: 75 } }, sleepStartTimestampGMT: '2026-12-01T21:05:00Z', sleepEndTimestampGMT: '2026-12-02T03:39:00Z' },
+          { calendarDate: '2026-12-03', sleepTimeSeconds: 22140, sleepScores: { overall: { value: 72 } }, sleepStartTimestampGMT: '2026-12-02T21:00:00Z', sleepEndTimestampGMT: '2026-12-03T03:42:00Z' },
+          { calendarDate: '2026-12-04', sleepTimeSeconds: 23340, sleepScores: { overall: { value: 68 } }, sleepStartTimestampGMT: '2026-12-03T20:43:00Z', sleepEndTimestampGMT: '2026-12-04T04:15:00Z' },
+          { calendarDate: '2026-12-05', sleepTimeSeconds: 27000, sleepScores: { overall: { value: 79 } }, sleepStartTimestampGMT: '2026-12-04T20:52:00Z', sleepEndTimestampGMT: '2026-12-05T04:35:00Z' },
+          { calendarDate: '2026-12-06', sleepTimeSeconds: 30120, sleepScores: { overall: { value: 85 } }, sleepStartTimestampGMT: '2026-12-05T20:25:00Z', sleepEndTimestampGMT: '2026-12-06T05:17:00Z' }
+        ],
+        hrv: [
+          { calendarDate: '2026-11-30', lastNightAvg: 34 },
+          { calendarDate: '2026-12-01', lastNightAvg: 33 },
+          { calendarDate: '2026-12-02', lastNightAvg: 32 },
+          { calendarDate: '2026-12-03', lastNightAvg: 31 },
+          { calendarDate: '2026-12-04', lastNightAvg: 30 },
+          { calendarDate: '2026-12-05', lastNightAvg: 34 },
+          { calendarDate: '2026-12-06', lastNightAvg: 37 }
+        ],
+        dailies: [
+          { calendarDate: '2026-11-30', restingHeartRate: 60, bodyBatteryHighestValue: 63, bodyBatteryLowestValue: 5, averageStressLevel: 28 },
+          { calendarDate: '2026-12-01', restingHeartRate: 59, bodyBatteryHighestValue: 76, bodyBatteryLowestValue: 23, averageStressLevel: 25 },
+          { calendarDate: '2026-12-02', restingHeartRate: 59, bodyBatteryHighestValue: 73, bodyBatteryLowestValue: 17, averageStressLevel: 29 },
+          { calendarDate: '2026-12-03', restingHeartRate: 58, bodyBatteryHighestValue: 67, bodyBatteryLowestValue: 15, averageStressLevel: 27 },
+          { calendarDate: '2026-12-04', restingHeartRate: 58, bodyBatteryHighestValue: 63, bodyBatteryLowestValue: 6, averageStressLevel: 31 },
+          { calendarDate: '2026-12-05', restingHeartRate: 57, bodyBatteryHighestValue: 74, bodyBatteryLowestValue: 9, averageStressLevel: 24 },
+          { calendarDate: '2026-12-06', restingHeartRate: 55, bodyBatteryHighestValue: 98, bodyBatteryLowestValue: 38, averageStressLevel: 12 }
+        ],
+        activities: [
+          { calendarDate: '2026-11-30', activityType: { typeKey: 'walking' }, startTimeGMT: '2026-11-30T06:29:00Z' },
+          { calendarDate: '2026-12-02', activityType: { typeKey: 'strength_training' }, startTimeGMT: '2026-12-02T15:47:00Z' },
+          { calendarDate: '2026-12-04', activityName: 'Sauna', startTimeGMT: '2026-12-04T08:43:00Z' },
+          { calendarDate: '2026-12-05', activityType: { typeKey: 'strength_training' }, startTimeGMT: '2026-12-05T07:52:00Z' }
+        ]
+      };
+    }
+
+    /* --- Data Normalization --- */
+    function extractList(raw, keys = []) {
+      if (!raw) return [];
+      if (Array.isArray(raw)) return raw;
+      if (typeof raw === 'object') {
+        for (const k of keys) {
+          if (Array.isArray(raw[k])) return raw[k];
+        }
+        for (const k of ['items', 'data', 'results', 'summaries', 'list']) {
+          if (Array.isArray(raw[k])) return raw[k];
+        }
+        if (raw.dailySleepDTO && typeof raw.dailySleepDTO === 'object') {
+          return [raw.dailySleepDTO];
+        }
+        if (raw.calendarDate) return [raw];
+      }
+      return [];
+    }
+
+    function formatWorkoutLabel(act, tz) {
+      if (!act) return '';
+      const key = String(act.activityType?.typeKey || act.activityType || act.activityName || '').toUpperCase();
+      const name = String(act.activityName || '').toUpperCase();
+      let label = act.activityName || act.activityType?.typeKey || act.activityType || 'Тренировка';
+
+      if (key.includes('STRENGTH')) label = 'Силова';
+      else if (key.includes('WALK')) label = 'Ходене';
+      else if (key.includes('RUN')) label = 'Бягане';
+      else if (key.includes('PILATES')) label = 'Пилатес';
+      else if (key.includes('SAUNA') || name.includes('SAUNA')) label = 'Сауна';
+      else if (key.includes('CYCL') || key.includes('BIK')) label = 'Колоездене';
+
+      const startVal = act.startTimeGMT || act.startTimeInSeconds || act.beginTimestamp || null;
+      const tStr = startVal ? ` (${formatTimeInTz(startVal, tz)})` : '';
+      return `${label}${tStr}`;
+    }
+
+    function normalizePayload(payload, tz, maxDays) {
+      if (!payload) return [];
+      const map = new Map();
+
+      const getRec = (dateStr) => {
+        if (!dateStr) return null;
+        const clean = String(dateStr).slice(0, 10);
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(clean)) return null;
+        if (!map.has(clean)) {
+          map.set(clean, {
+            date: clean,
+            sleepSec: 0,
+            score: null,
+            bed: '--:--',
+            wake: '--:--',
+            hrv: null,
+            rhr: null,
+            bbMax: null,
+            bbMin: null,
+            stress: null,
+            workout: ''
+          });
+        }
+        return map.get(clean);
+      };
+
+      const sleeps = Array.isArray(payload)
+        ? payload
+        : extractList(payload.sleeps ?? payload.sleep ?? payload, ['dailySleepDTOs', 'sleepSummaries', 'sleeps']);
+      const dailies = extractList(payload.dailies ?? payload.dailySummaries, ['dailySummaries', 'dailies']);
+      const hrvs = extractList(payload.hrv ?? payload.hrvSummaries, ['hrvSummaries', 'hrv']);
+      const activities = extractList(payload.activities, ['activities', 'activityList']);
+
+      sleeps.forEach(item => {
+        const s = item.dailySleepDTO || item;
+        const startRaw = s.sleepStartTimestampGMT ?? s.startTimeInSeconds ?? null;
+        const endRaw = s.sleepEndTimestampGMT ?? s.endTimeInSeconds ?? null;
+        const fallbackDate = endRaw ? formatYMDInTz(new Date(toMs(endRaw)), tz) : null;
+        const rec = getRec(s.calendarDate || fallbackDate);
+        if (!rec) return;
+
+        const dur = Number(s.sleepTimeSeconds ?? s.durationInSeconds ?? ((s.deepSleepSeconds || 0) + (s.lightSleepSeconds || 0) + (s.remSleepSeconds || 0)) ?? 0);
+        if (dur > rec.sleepSec) rec.sleepSec = dur;
+
+        const sc = s.sleepScores?.overall?.value ?? s.overallSleepScore?.value ?? s.sleepScore ?? null;
+        if (sc != null) rec.score = Math.round(Number(sc));
+
+        if (startRaw != null) rec.bed = formatTimeInTz(startRaw, tz);
+        if (endRaw != null) {
+          rec.wake = formatTimeInTz(endRaw, tz);
+        } else if (startRaw != null && dur > 0) {
+          const sMs = toMs(startRaw);
+          if (sMs != null) rec.wake = formatTimeInTz(sMs + dur * 1000, tz);
+        }
+
+        if (s.avgOvernightHrv != null && rec.hrv == null) rec.hrv = Math.round(Number(s.avgOvernightHrv));
+        if (s.restingHeartRate != null && rec.rhr == null) rec.rhr = Math.round(Number(s.restingHeartRate));
+      });
+
+      hrvs.forEach(h => {
+        const rec = getRec(h.calendarDate);
+        if (!rec) return;
+        const v = h.lastNightAvg ?? h.weeklyAvg ?? h.hrvValue ?? null;
+        if (v != null) rec.hrv = Math.round(Number(v));
+      });
+
+      dailies.forEach(d => {
+        const rec = getRec(d.calendarDate);
+        if (!rec) return;
+        const rhr = d.restingHeartRate ?? d.restingHeartRateInBeatsPerMinute ?? null;
+        if (rhr != null) rec.rhr = Math.round(Number(rhr));
+
+        const bbMax = d.bodyBatteryHighestValue ?? d.bodyBatteryMax ?? null;
+        const bbMin = d.bodyBatteryLowestValue ?? d.bodyBatteryMin ?? null;
+        if (bbMax != null) rec.bbMax = Math.round(Number(bbMax));
+        if (bbMin != null) rec.bbMin = Math.round(Number(bbMin));
+
+        const stress = d.averageStressLevel ?? d.overallStressLevel ?? d.avgStressLevel ?? null;
+        if (stress != null && Number(stress) >= 0) rec.stress = Math.round(Number(stress));
+      });
+
+      activities.forEach(a => {
+        const startRaw = a.startTimeGMT || a.startTimeInSeconds || a.beginTimestamp || a.startTimeLocal || null;
+        const dStr = a.calendarDate || (startRaw ? formatYMDInTz(new Date(toMs(startRaw) || Date.now()), tz) : null);
+        const rec = getRec(dStr);
+        if (!rec) return;
+        const w = formatWorkoutLabel(a, tz);
+        if (w) rec.workout = rec.workout ? `${rec.workout} + ${w.split(' ')[0]}` : w;
+      });
+
+      return Array.from(map.values())
+        .sort((a, b) => a.date.localeCompare(b.date))
+        .slice(-maxDays);
+    }
+
+    /* --- Alerts & Diagnostics UI --- */
+    function showAlert(msg, type = 'info', diagLines = null) {
+      const area = document.getElementById('bannerArea');
+      const box = document.getElementById('alertBox');
+      const text = document.getElementById('alertText');
+      const diagPanel = document.getElementById('diagPanel');
+      const diagLog = document.getElementById('diagLog');
+
+      box.className = `alert-box ${type}`;
+      text.textContent = msg;
+      area.classList.add('visible');
+
+      if (diagLines && diagLines.length) {
+        diagLog.textContent = diagLines.join('\n');
+        diagPanel.classList.add('visible');
+        if (type === 'error' || type === 'warning') diagPanel.open = true;
+      } else {
+        diagPanel.classList.remove('visible');
+        diagPanel.open = false;
+      }
+    }
+
+    function hideAlert() {
+      document.getElementById('bannerArea').classList.remove('visible');
+      document.getElementById('diagPanel').classList.remove('visible');
+    }
+
+    /* --- Garmin Personal API Calls --- */
+    async function requestBearerToken(apiKey, proxyUrl) {
+      const key = cleanApiKey(apiKey);
+      if (!key) throw new Error('Моля, въведи своя Personal API Key в настройките.');
+
+      const url = buildRequestUrl(TOKEN_URL, proxyUrl);
+      const resp = await fetch(url, {
+        method: 'POST',
+        headers: {
+          'Authorization': `ApiKey ${key}`,
+          'Accept': 'application/json, text/plain, */*'
+        }
+      });
+
+      const raw = await resp.text();
+      if (!resp.ok) {
+        throw new Error(`Грешка при токен (${resp.status}): ${raw.slice(0, 160)}`);
+      }
+
+      let token = '';
+      try {
+        const parsed = JSON.parse(raw);
+        token = parsed.access_token || parsed.token || parsed.accessToken || '';
+      } catch (_) {
+        token = raw.trim().replace(/^"|"$/g, '');
+      }
+
+      if (!token) throw new Error('Garmin върна празен токен.');
+
+      const exp = Date.now() + 23 * 60 * 60 * 1000;
+      localStorage.setItem(KEYS.TOKEN, token);
+      localStorage.setItem(KEYS.TOKEN_EXP, String(exp));
+      updateTokenStatusUI();
+      return token;
+    }
+
+    async function apiGet(targetUrl, token, proxyUrl, diagLog, label) {
+      const url = buildRequestUrl(targetUrl, proxyUrl);
+      try {
+        const resp = await fetch(url, {
+          method: 'GET',
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'Accept': 'application/json'
+          }
+        });
+        const text = await resp.text();
+        let data = null;
+        try {
+          data = text ? JSON.parse(text) : null;
+        } catch (_) {
+          data = null;
+        }
+        diagLog.push(`[${resp.status}] ${label}: ${targetUrl}\n   ↳ ${text ? text.slice(0, 180) : '(празен отговор)'}`);
+        return { ok: resp.ok, status: resp.status, data };
+      } catch (err) {
+        diagLog.push(`[ERR] ${label}: ${targetUrl}\n   ↳ ${err.message}`);
+        return { ok: false, status: 0, data: null };
+      }
+    }
+
+    async function syncWithGarmin() {
+      const apiKey = cleanApiKey(localStorage.getItem(KEYS.API_KEY));
+      const proxyUrl = cleanProxyUrl(localStorage.getItem(KEYS.PROXY));
+
+      if (!apiKey) {
+        openModal('settingsModal');
+        showAlert('Въведи своя Personal API Key и CORS Proxy URL в настройките.', 'warning');
+        return;
+      }
+
+      const syncBtn = document.getElementById('syncBtn');
+      const syncLabel = document.getElementById('syncBtnLabel');
+      const syncIcon = document.getElementById('syncIcon');
+
+      syncBtn.disabled = true;
+      syncLabel.textContent = 'Синхронизиране...';
+      syncIcon.classList.add('spinning');
+
+      const diagLog = [];
+      try {
+        let token = localStorage.getItem(KEYS.TOKEN) || '';
+        const exp = Number(localStorage.getItem(KEYS.TOKEN_EXP) || 0);
+        if (!token || Date.now() >= exp) {
+          token = await requestBearerToken(apiKey, proxyUrl);
+        }
+
+        const tz = getResolvedTimezone();
+        const now = new Date();
+        const dates = [];
+        for (let i = state.days - 1; i >= 0; i--) {
+          dates.push(formatYMDInTz(new Date(now.getTime() - i * 86400000), tz));
+        }
+        const startDate = dates[0];
+        const endDate = dates[dates.length - 1];
+        const uploadEnd = Math.floor(Date.now() / 1000);
+        const uploadStart = uploadEnd - state.days * 86400;
+
+        diagLog.push(`Период (${tz}): ${startDate} → ${endDate} (${state.days} дни)`);
+        diagLog.push(`Proxy: ${proxyUrl ? 'Активен (encodeURIComponent)' : 'Изключен'}`);
+
+        // 1. Sleeps with multi-endpoint fallbacks
+        let sleepRes = await apiGet(
+          `${API_BASE}/sleep-service/sleep/dailySleepSummariesByDate?startDate=${startDate}&endDate=${endDate}`,
+          token, proxyUrl, diagLog, 'Sleeps (primary)'
+        );
+        let sleeps = extractList(sleepRes.data, ['dailySleepDTOs', 'sleepSummaries', 'sleeps']);
+
+        if (!sleeps.length) {
+          sleepRes = await apiGet(
+            `${API_BASE}/wellness-api/rest/sleeps?uploadStartTimeInSeconds=${uploadStart}&uploadEndTimeInSeconds=${uploadEnd}`,
+            token, proxyUrl, diagLog, 'Sleeps (wellness fallback)'
+          );
+          sleeps = extractList(sleepRes.data, ['dailySleepDTOs', 'sleepSummaries', 'sleeps']);
+        }
+
+        if (!sleeps.length) {
+          const last7 = dates.slice(-7);
+          const perDay = await Promise.all(
+            last7.map(d => apiGet(`${API_BASE}/sleep-service/sleep/dailySleep?calendarDate=${d}`, token, proxyUrl, diagLog, `Sleep (${d})`))
+          );
+          perDay.forEach(r => {
+            const list = extractList(r.data, ['dailySleepDTOs', 'sleepSummaries', 'sleeps']);
+            if (list.length) sleeps.push(...list);
+          });
+        }
+
+        // 2. Dailies with fallback
+        let dailyRes = await apiGet(
+          `${API_BASE}/usersummary-service/v2/dailysummaries?startDate=${startDate}&endDate=${endDate}`,
+          token, proxyUrl, diagLog, 'Dailies (primary)'
+        );
+        let dailies = extractList(dailyRes.data, ['dailySummaries', 'dailies']);
+        if (!dailies.length) {
+          dailyRes = await apiGet(
+            `${API_BASE}/wellness-api/rest/dailies?uploadStartTimeInSeconds=${uploadStart}&uploadEndTimeInSeconds=${uploadEnd}`,
+            token, proxyUrl, diagLog, 'Dailies (wellness fallback)'
+          );
+          dailies = extractList(dailyRes.data, ['dailySummaries', 'dailies']);
+        }
+
+        // 3. HRV with fallback
+        let hrvRes = await apiGet(
+          `${API_BASE}/hrv-service/hrv/daily/${startDate}/${endDate}`,
+          token, proxyUrl, diagLog, 'HRV (primary)'
+        );
+        let hrv = extractList(hrvRes.data, ['hrvSummaries', 'hrv']);
+        if (!hrv.length) {
+          hrvRes = await apiGet(
+            `${API_BASE}/wellness-api/rest/hrv?uploadStartTimeInSeconds=${uploadStart}&uploadEndTimeInSeconds=${uploadEnd}`,
+            token, proxyUrl, diagLog, 'HRV (wellness fallback)'
+          );
+          hrv = extractList(hrvRes.data, ['hrvSummaries', 'hrv']);
+        }
+
+        // 4. Activities with fallback
+        let actRes = await apiGet(
+          `${API_BASE}/activitylist-service/activities/search/activities?startDate=${startDate}&endDate=${endDate}&limit=50`,
+          token, proxyUrl, diagLog, 'Activities (primary)'
+        );
+        let activities = extractList(actRes.data, ['activities', 'activityList']);
+        if (!activities.length) {
+          actRes = await apiGet(
+            `${API_BASE}/wellness-api/rest/activities?uploadStartTimeInSeconds=${uploadStart}&uploadEndTimeInSeconds=${uploadEnd}`,
+            token, proxyUrl, diagLog, 'Activities (wellness fallback)'
+          );
+          activities = extractList(actRes.data, ['activities', 'activityList']);
+        }
+
+        const combined = { sleeps, dailies, hrv, activities };
+        const records = normalizePayload(combined, tz, state.days);
+
+        if (!records.length) {
+          showAlert(
+            `Връзката мина, но не бяха открити записи за ${startDate} – ${endDate}. Отвори диагностиката отдолу за точните отговори.`,
+            'warning',
+            diagLog
+          );
+          return;
+        }
+
+        state.isDemo = false;
+        state.rawPayload = combined;
+        state.records = records;
+        localStorage.setItem(KEYS.CACHED_RAW, JSON.stringify(combined));
+        renderAll();
+        showAlert(`Успешно синхронизирани ${records.length} дни (${tz}).`, 'success');
+      } catch (err) {
+        const msg = err?.message || 'Неуспешна връзка с Garmin API.';
+        if (msg.toLowerCase().includes('failed to fetch') || msg.toLowerCase().includes('networkerror')) {
+          showAlert('Браузърът блокира заявката (CORS). Провери CORS Proxy URL в Настройки.', 'error', diagLog);
+        } else {
+          showAlert(msg, 'error', diagLog);
+        }
+      } finally {
+        syncBtn.disabled = false;
+        syncLabel.textContent = 'Синхронизирай';
+        syncIcon.classList.remove('spinning');
+      }
+    }
+
+    /* --- Inline SVG Charts --- */
+    function renderSleepChart(records) {
+      const el = document.getElementById('sleepChart');
+      if (!el || !records.length) return;
+
+      const W = 340, H = 160, pL = 26, pR = 10, pT = 16, pB = 26;
+      const cW = W - pL - pR, cH = H - pT - pB;
+      const maxH = 10;
+      const targetY = pT + cH * (1 - 7.5 / maxH);
+      const stepX = cW / records.length;
+      const barW = Math.min(24, stepX * 0.58);
+      const labelStep = records.length > 14 ? 4 : records.length > 7 ? 2 : 1;
+
+      let bars = '', labels = '';
+      records.forEach((r, i) => {
+        const hrs = r.sleepSec ? r.sleepSec / 3600 : 0;
+        const bh = Math.min(cH, (hrs / maxH) * cH);
+        const x = pL + i * stepX + (stepX - barW) / 2;
+        const y = pT + cH - bh;
+        const color = hrs >= 7.5 ? '#10b981' : hrs >= 6.5 ? '#22d3ee' : '#f59e0b';
+        const dLbl = `${r.date.slice(8, 10)}.${r.date.slice(5, 7)}`;
+
+        bars += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${Math.max(2, bh).toFixed(1)}" rx="4" fill="${color}" opacity="0.9"></rect>`;
+        if (records.length <= 14 && hrs > 0) {
+          const topTxt = r.score != null ? `${hrs.toFixed(1)}ч` : `${hrs.toFixed(1)}`;
+          bars += `<text x="${(x + barW / 2).toFixed(1)}" y="${Math.max(10, y - 4).toFixed(1)}" text-anchor="middle" fill="#cbd5e1" font-size="8" font-weight="700">${topTxt}</text>`;
+        }
+        if (i % labelStep === 0 || i === records.length - 1) {
+          labels += `<text x="${(x + barW / 2).toFixed(1)}" y="${H - 7}" text-anchor="middle" fill="#64748b" font-size="8.5">${dLbl}</text>`;
+        }
+      });
+
+      el.innerHTML = `
+        <svg viewBox="0 0 ${W} ${H}" width="100%" height="100%">
+          <line x1="${pL}" y1="${targetY.toFixed(1)}" x2="${W - pR}" y2="${targetY.toFixed(1)}" stroke="#22d3ee" stroke-width="1.2" stroke-dasharray="4,3" opacity="0.7"></line>
+          <text x="2" y="${(targetY + 3).toFixed(1)}" fill="#22d3ee" font-size="8.5" font-weight="700">7.5ч</text>
+          ${bars}
+          ${labels}
+        </svg>
+      `;
+    }
+
+    function renderHrvChart(records) {
+      const el = document.getElementById('hrvChart');
+      if (!el || !records.length) return;
+
+      const W = 340, H = 160, pL = 24, pR = 12, pT = 16, pB = 26;
+      const cW = W - pL - pR, cH = H - pT - pB;
+      const minV = 20, maxV = 45;
+      const y37 = pT + cH * (1 - (37 - minV) / (maxV - minV));
+      const y30 = pT + cH * (1 - (30 - minV) / (maxV - minV));
+      const stepX = records.length > 1 ? cW / (records.length - 1) : cW / 2;
+      const labelStep = records.length > 14 ? 4 : records.length > 7 ? 2 : 1;
+
+      const pts = [];
+      let dots = '', labels = '';
+      records.forEach((r, i) => {
+        const x = records.length > 1 ? pL + i * stepX : pL + cW / 2;
+        const dLbl = `${r.date.slice(8, 10)}.${r.date.slice(5, 7)}`;
+        if (i % labelStep === 0 || i === records.length - 1) {
+          labels += `<text x="${x.toFixed(1)}" y="${H - 7}" text-anchor="middle" fill="#64748b" font-size="8.5">${dLbl}</text>`;
+        }
+        if (r.hrv != null) {
+          const v = Math.max(minV, Math.min(maxV, r.hrv));
+          const y = pT + cH * (1 - (v - minV) / (maxV - minV));
+          pts.push(`${x.toFixed(1)},${y.toFixed(1)}`);
+          dots += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${records.length > 14 ? 3 : 4}" fill="#10b981" stroke="#0b1120" stroke-width="1.5"></circle>`;
+          if (records.length <= 14) {
+            dots += `<text x="${x.toFixed(1)}" y="${(y - 7).toFixed(1)}" text-anchor="middle" fill="#e2e8f0" font-size="8.5" font-weight="700">${r.hrv}</text>`;
+          }
+        }
+      });
+
+      const line = pts.length > 1
+        ? `<polyline fill="none" stroke="#10b981" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="${pts.join(' ')}"></polyline>`
+        : '';
+
+      el.innerHTML = `
+        <svg viewBox="0 0 ${W} ${H}" width="100%" height="100%">
+          <rect x="${pL}" y="${y37.toFixed(1)}" width="${cW}" height="${Math.max(4, y30 - y37).toFixed(1)}" fill="#10b981" opacity="0.14" rx="4"></rect>
+          <text x="2" y="${(y37 + 3).toFixed(1)}" fill="#10b981" font-size="8.5" font-weight="700">37</text>
+          <text x="2" y="${(y30 + 3).toFixed(1)}" fill="#10b981" font-size="8.5" font-weight="700">30</text>
+          ${line}
+          ${dots}
+          ${labels}
+        </svg>
+      `;
+    }
+
+    /* --- Main UI Render --- */
+    function updateTokenStatusUI() {
+      const el = document.getElementById('tokenStatusText');
+      const token = localStorage.getItem(KEYS.TOKEN);
+      const exp = Number(localStorage.getItem(KEYS.TOKEN_EXP) || 0);
+      if (token && Date.now() < exp) {
+        const hrs = Math.max(1, Math.round((exp - Date.now()) / 3600000));
+        el.textContent = `Активен токен (~${hrs} ч. остават)`;
+        el.style.color = '#10b981';
+      } else {
+        el.textContent = 'Няма активен токен';
+        el.style.color = '#94a3b8';
+      }
+    }
+
+    function renderCheckinUI() {
+      document.querySelectorAll('[data-checkin]').forEach(group => {
+        const key = group.dataset.checkin;
+        const val = state.checkin[key];
+        group.querySelectorAll('.pill-btn').forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.val === val);
+        });
+      });
+    }
+
+    function renderAll() {
+      const tz = getResolvedTimezone();
+      const recs = state.records;
+
+      // Header status
+      const dot = document.getElementById('statusDot');
+      const statusText = document.getElementById('statusText');
+      dot.classList.toggle('synced', !state.isDemo);
+      statusText.textContent = state.isDemo ? 'Демо данни' : 'Garmin API • синхронизирано';
+      document.getElementById('activeTzText').textContent = tz;
+      document.getElementById('kpiTzLabel').textContent = tz;
+      document.getElementById('tableMeta').textContent = `${recs.length} дни • ${tz}`;
+
+      // Period buttons
+      document.querySelectorAll('.seg-btn').forEach(btn => {
+        btn.classList.toggle('active', Number(btn.dataset.days) === state.days);
+      });
+
+      // Averages
+      const validSleep = recs.filter(r => r.sleepSec > 0);
+      const avgSleepSec = validSleep.length ? validSleep.reduce((s, r) => s + r.sleepSec, 0) / validSleep.length : 0;
+      const diffMins = Math.round((avgSleepSec - 7.5 * 3600) / 60);
+
+      document.getElementById('kpiSleepDuration').textContent = formatDurationHM(avgSleepSec);
+      const deltaEl = document.getElementById('kpiSleepDelta');
+      if (diffMins >= 0) {
+        deltaEl.textContent = `+${diffMins}м над цел`;
+        deltaEl.className = 'badge badge-emerald';
+      } else {
+        deltaEl.textContent = `${diffMins}м от цел`;
+        deltaEl.className = 'badge badge-amber';
+      }
+
+      const scores = recs.filter(r => r.score != null);
+      const avgScore = scores.length ? Math.round(scores.reduce((s, r) => s + r.score, 0) / scores.length) : '-';
+      document.getElementById('kpiScoreBadge').textContent = `${avgScore}/100`;
+
+      document.getElementById('kpiAvgBed').textContent = `~${computeAverageTime(recs.map(r => r.bed), true)}`;
+      document.getElementById('kpiAvgWake').textContent = `~${computeAverageTime(recs.map(r => r.wake), false)}`;
+
+      const hrvs = recs.filter(r => r.hrv != null);
+      const avgHrv = hrvs.length ? Math.round(hrvs.reduce((s, r) => s + r.hrv, 0) / hrvs.length) : '-';
+      document.getElementById('kpiAvgHrv').textContent = avgHrv;
+      const hrvBadge = document.getElementById('kpiHrvBadge');
+      if (typeof avgHrv === 'number' && avgHrv >= 30) {
+        hrvBadge.textContent = 'В норма';
+        hrvBadge.className = 'badge badge-emerald';
+      } else {
+        hrvBadge.textContent = 'Понижен';
+        hrvBadge.className = 'badge badge-amber';
+      }
+
+      const rhrs = recs.filter(r => r.rhr != null);
+      const avgRhr = rhrs.length ? Math.round(rhrs.reduce((s, r) => s + r.rhr, 0) / rhrs.length) : '-';
+      document.getElementById('kpiAvgRhr').textContent = avgRhr;
+
+      const bbMaxs = recs.filter(r => r.bbMax != null);
+      const bbMins = recs.filter(r => r.bbMin != null);
+      const stresses = recs.filter(r => r.stress != null);
+      document.getElementById('kpiBbMax').textContent = bbMaxs.length ? Math.round(bbMaxs.reduce((s, r) => s + r.bbMax, 0) / bbMaxs.length) : '-';
+      document.getElementById('kpiBbMin').textContent = bbMins.length ? Math.round(bbMins.reduce((s, r) => s + r.bbMin, 0) / bbMins.length) : '-';
+      document.getElementById('kpiStress').textContent = stresses.length ? Math.round(stresses.reduce((s, r) => s + r.stress, 0) / stresses.length) : '-';
+
+      // Charts
+      renderSleepChart(recs);
+      renderHrvChart(recs);
+
+      // Table
+      const tbody = document.getElementById('dailyTableBody');
+      tbody.innerHTML = recs.map(r => {
+        const sDur = r.sleepSec ? formatDurationHM(r.sleepSec) : '-';
+        const sScore = r.score != null ? ` <span class="text-cyan" style="font-weight:700;">(${r.score})</span>` : '';
+        const hrvStr = r.hrv != null ? `${r.hrv} ms` : '-';
+        const rhrStr = r.rhr != null ? `${r.rhr}` : '-';
+        const bbStr = (r.bbMax != null || r.bbMin != null) ? `${r.bbMax ?? '-'}/${r.bbMin ?? '-'}` : '-';
+        const stressStr = r.stress != null ? `${r.stress}` : '-';
+        return `
+          <tr>
+            <td style="font-weight:700; color:#e2e8f0;">${formatDateShortBG(r.date)}</td>
+            <td>${sDur}${sScore}</td>
+            <td class="mono" style="color:#cbd5e1;">${r.bed}–${r.wake}</td>
+            <td class="text-emerald" style="font-weight:700;">${hrvStr}</td>
+            <td class="text-rose">${rhrStr}</td>
+            <td class="text-cyan">${bbStr}</td>
+            <td class="text-amber">${stressStr}</td>
+            <td style="color:#94a3b8;">${r.workout || '-'}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    /* --- Markdown Report & Clipboard --- */
+    function buildMarkdownReport() {
+      const recs = state.records;
+      if (!recs.length) return 'Няма налични данни.';
+
+      const tz = getResolvedTimezone();
+      const startDate = recs[0].date;
+      const endDate = recs[recs.length - 1].date;
+
+      const validSleep = recs.filter(r => r.sleepSec > 0);
+      const avgSleepSec = validSleep.length ? validSleep.reduce((s, r) => s + r.sleepSec, 0) / validSleep.length : 0;
+      const scores = recs.filter(r => r.score != null);
+      const avgScore = scores.length ? Math.round(scores.reduce((s, r) => s + r.score, 0) / scores.length) : '-';
+      const avgBed = computeAverageTime(recs.map(r => r.bed), true);
+      const avgWake = computeAverageTime(recs.map(r => r.wake), false);
+
+      const hrvs = recs.filter(r => r.hrv != null);
+      const avgHrv = hrvs.length ? Math.round(hrvs.reduce((s, r) => s + r.hrv, 0) / hrvs.length) : '-';
+      const rhrs = recs.filter(r => r.rhr != null);
+      const avgRhr = rhrs.length ? Math.round(rhrs.reduce((s, r) => s + r.rhr, 0) / rhrs.length) : '-';
+
+      const bbMaxs = recs.filter(r => r.bbMax != null);
+      const avgBbMax = bbMaxs.length ? Math.round(bbMaxs.reduce((s, r) => s + r.bbMax, 0) / bbMaxs.length) : '-';
+      const bbMins = recs.filter(r => r.bbMin != null);
+      const avgBbMin = bbMins.length ? Math.round(bbMins.reduce((s, r) => s + r.bbMin, 0) / bbMins.length) : '-';
+      const stresses = recs.filter(r => r.stress != null);
+      const avgStress = stresses.length ? Math.round(stresses.reduce((s, r) => s + r.stress, 0) / stresses.length) : '-';
+
+      const rows = recs.map(r => {
+        const sDur = r.sleepSec ? formatDurationHM(r.sleepSec) : '-';
+        const sScore = r.score != null ? ` (${r.score})` : '';
+        const hrvStr = r.hrv != null ? `${r.hrv} ms` : '-';
+        const rhrStr = r.rhr != null ? `${r.rhr}` : '-';
+        const bbStr = (r.bbMax != null || r.bbMin != null) ? `${r.bbMax ?? '-'}/${r.bbMin ?? '-'}` : '-';
+        const stressStr = r.stress != null ? `${r.stress}` : '-';
+        return `| ${formatDateShortBG(r.date)} | ${sDur}${sScore} | ${r.bed}–${r.wake} | ${hrvStr} | ${rhrStr} | ${bbStr} | ${stressStr} | ${r.workout || '-'} |`;
+      }).join('\n');
+
+      return [
+        `### 📊 Garmin Сън & Възстановяване (${startDate} – ${endDate}, ${recs.length} дни | 🌐 ${tz})`,
+        `**Обобщение за периода:**`,
+        `- **Среден сън:** ${formatDurationHM(avgSleepSec)} (Sleep Score: ${avgScore}/100 | Заспиване: ~${avgBed}, Събуждане: ~${avgWake})`,
+        `- **Нощен HRV & RHR:** ${avgHrv} ms (норма 30–37 ms) | Пулс в покой: ${avgRhr} bpm`,
+        `- **Body Battery & Стрес:** Пик ${avgBbMax} / Мин. ${avgBbMin} | Среден стрес: ${avgStress}`,
+        ``,
+        `**Субективен чек-ин:**`,
+        `- Нощни ставания до тоалетна: **${state.checkin.nocturia}**`,
+        `- Вечеря преди 20:00 ч. (без пушени меса): **${state.checkin.earlyDinner}**`,
+        `- Вечерни газове / подуване: **${state.checkin.bloating}**`,
+        `- Дневна енергия (1–5): **${state.checkin.energy}/5**`,
+        ``,
+        `**Разбивка по дни:**`,
+        `| Дата | Сън (Score) | Лягане–Ставане | HRV | RHR | BB (Max/Min) | Стрес | Тренировка |`,
+        `| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :--- |`,
+        rows
+      ].join('\n');
+    }
+
+    function copyMarkdownReport() {
+      const text = buildMarkdownReport();
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        const lbl = document.getElementById('bottomCopyLabel');
+        const orig = lbl.textContent;
+        lbl.textContent = 'Копирано! ✓';
+        showAlert('Отчетът е копиран и готов за поставяне в чата с ментора.', 'success');
+        setTimeout(() => { lbl.textContent = orig; }, 2200);
+      } catch (_) {
+        showAlert('Неуспешно копиране. Отвори „Преглед“ за ръчно копиране.', 'error');
+      } finally {
+        document.body.removeChild(ta);
+      }
+    }
+
+    /* --- Modal Management --- */
+    function openModal(id) {
+      const m = document.getElementById(id);
+      if (m) m.classList.add('open');
+    }
+
+    function closeModal(id) {
+      const m = document.getElementById(id);
+      if (m) m.classList.remove('open');
+    }
+
+    function closeAllModals() {
+      document.querySelectorAll('.modal-backdrop.open').forEach(m => m.classList.remove('open'));
+    }
+
+    /* --- Initialization --- */
+    document.addEventListener('DOMContentLoaded', () => {
+      // Update auto timezone option label
+      const autoOpt = document.getElementById('autoTzOpt');
+      if (autoOpt) autoOpt.textContent = `Автоматично (${getDeviceTimezone()})`;
+
+      // Load saved settings
+      state.tzSetting = localStorage.getItem(KEYS.TIMEZONE) || 'auto';
+      document.getElementById('apiKeyInput').value = cleanApiKey(localStorage.getItem(KEYS.API_KEY));
+      document.getElementById('proxyUrlInput').value = cleanProxyUrl(localStorage.getItem(KEYS.PROXY));
+      document.getElementById('timezoneSelect').value = state.tzSetting;
+      updateTokenStatusUI();
+
+      // Load saved check-in
+      try {
+        const savedCheckin = JSON.parse(localStorage.getItem(KEYS.CHECKIN) || 'null');
+        if (savedCheckin) state.checkin = { ...state.checkin, ...savedCheckin };
+      } catch (_) {}
+      renderCheckinUI();
+
+      // Load cached raw payload or demo
+      try {
+        const cached = localStorage.getItem(KEYS.CACHED_RAW);
+        if (cached) {
+          const parsed = JSON.parse(cached);
+          const recs = normalizePayload(parsed, getResolvedTimezone(), state.days);
+          if (recs.length) {
+            state.isDemo = false;
+            state.rawPayload = parsed;
+            state.records = recs;
+          }
+        }
+      } catch (_) {}
+
+      if (!state.records.length) {
+        state.isDemo = true;
+        state.rawPayload = getDemoPayload();
+        state.records = normalizePayload(state.rawPayload, getResolvedTimezone(), state.days);
+      }
+      renderAll();
+
+      // Header modal triggers
+      document.getElementById('openSettingsBtn').addEventListener('click', () => {
+        updateTokenStatusUI();
+        openModal('settingsModal');
+      });
+      document.getElementById('openJsonBtn').addEventListener('click', () => openModal('jsonModal'));
+      document.getElementById('openPreviewBtn').addEventListener('click', () => {
+        document.getElementById('previewPre').textContent = buildMarkdownReport();
+        openModal('previewModal');
+      });
+
+      // Modal close buttons, backdrop click, Escape key
+      document.querySelectorAll('[data-close-modal]').forEach(btn => {
+        btn.addEventListener('click', () => closeModal(btn.dataset.closeModal));
+      });
+      document.querySelectorAll('.modal-backdrop').forEach(backdrop => {
+        backdrop.addEventListener('click', (e) => {
+          if (e.target === backdrop) closeModal(backdrop.id);
+        });
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') closeAllModals();
+      });
+
+      // Alert close
+      document.getElementById('closeAlertBtn').addEventListener('click', hideAlert);
+
+      // Period selector (7 / 14 / 30 days)
+      document.querySelectorAll('.seg-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.days = Number(btn.dataset.days);
+          state.records = normalizePayload(state.rawPayload, getResolvedTimezone(), state.days);
+          renderAll();
+        });
+      });
+
+      // Sync & Copy buttons
+      document.getElementById('syncBtn').addEventListener('click', syncWithGarmin);
+      document.getElementById('topCopyBtn').addEventListener('click', copyMarkdownReport);
+      document.getElementById('bottomCopyBtn').addEventListener('click', copyMarkdownReport);
+      document.getElementById('modalCopyBtn').addEventListener('click', copyMarkdownReport);
+
+      // Check-in pills
+      document.querySelectorAll('[data-checkin]').forEach(group => {
+        const key = group.dataset.checkin;
+        group.querySelectorAll('.pill-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.checkin[key] = btn.dataset.val;
+            localStorage.setItem(KEYS.CHECKIN, JSON.stringify(state.checkin));
+            renderCheckinUI();
+          });
+        });
+      });
+
+      // Settings: Show/Hide API Key
+      document.getElementById('toggleApiKeyBtn').addEventListener('click', () => {
+        const inp = document.getElementById('apiKeyInput');
+        const btn = document.getElementById('toggleApiKeyBtn');
+        if (inp.type === 'password') {
+          inp.type = 'text';
+          btn.textContent = 'Скрий';
+        } else {
+          inp.type = 'password';
+          btn.textContent = 'Покажи';
+        }
+      });
+
+      // Settings: Test / Obtain Token
+      document.getElementById('testTokenBtn').addEventListener('click', async () => {
+        const key = cleanApiKey(document.getElementById('apiKeyInput').value);
+        const proxy = cleanProxyUrl(document.getElementById('proxyUrlInput').value);
+        document.getElementById('apiKeyInput').value = key;
+        document.getElementById('proxyUrlInput').value = proxy;
+        localStorage.setItem(KEYS.API_KEY, key);
+        localStorage.setItem(KEYS.PROXY, proxy);
+
+        const btn = document.getElementById('testTokenBtn');
+        const orig = btn.textContent;
+        btn.disabled = true;
+        btn.textContent = 'Тестване...';
+        try {
+          await requestBearerToken(key, proxy);
+          showAlert('Bearer Token е генериран успешно (валиден 23 ч.)!', 'success');
+        } catch (err) {
+          showAlert(err.message || 'Грешка при генериране на токен.', 'error');
+        } finally {
+          btn.disabled = false;
+          btn.textContent = orig;
+        }
+      });
+
+      // Settings: Save
+      document.getElementById('saveSettingsBtn').addEventListener('click', () => {
+        const key = cleanApiKey(document.getElementById('apiKeyInput').value);
+        const proxy = cleanProxyUrl(document.getElementById('proxyUrlInput').value);
+        const tz = document.getElementById('timezoneSelect').value || 'auto';
+
+        document.getElementById('apiKeyInput').value = key;
+        document.getElementById('proxyUrlInput').value = proxy;
+
+        localStorage.setItem(KEYS.API_KEY, key);
+        localStorage.setItem(KEYS.PROXY, proxy);
+        localStorage.setItem(KEYS.TIMEZONE, tz);
+
+        state.tzSetting = tz;
+        if (state.rawPayload) {
+          state.records = normalizePayload(state.rawPayload, getResolvedTimezone(), state.days);
+        }
+        renderAll();
+        closeModal('settingsModal');
+        showAlert(`Настройките са запазени • Часова зона: ${getResolvedTimezone()}`, 'success');
+      });
+
+      // Settings: Clear
+      document.getElementById('clearSettingsBtn').addEventListener('click', () => {
+        Object.values(KEYS).forEach(k => localStorage.removeItem(k));
+        document.getElementById('apiKeyInput').value = '';
+        document.getElementById('proxyUrlInput').value = '';
+        document.getElementById('timezoneSelect').value = 'auto';
+        state.tzSetting = 'auto';
+        state.isDemo = true;
+        state.rawPayload = getDemoPayload();
+        state.records = normalizePayload(state.rawPayload, getResolvedTimezone(), state.days);
+        updateTokenStatusUI();
+        renderAll();
+        hideAlert();
+        closeModal('settingsModal');
+        showAlert('Настройките и кешираните данни са изчистени.', 'info');
+      });
+
+      // JSON Import Modal actions
+      document.getElementById('importJsonBtn').addEventListener('click', () => {
+        const raw = document.getElementById('jsonTextarea').value.trim();
+        if (!raw) {
+          showAlert('Постави валиден JSON текст.', 'warning');
+          return;
+        }
+        try {
+          const parsed = JSON.parse(raw);
+          const recs = normalizePayload(parsed, getResolvedTimezone(), state.days);
+          if (!recs.length) throw new Error('Не са открити разпознаваеми записи.');
+          state.isDemo = false;
+          state.rawPayload = parsed;
+          state.records = recs;
+          localStorage.setItem(KEYS.CACHED_RAW, JSON.stringify(parsed));
+          renderAll();
+          closeModal('jsonModal');
+          showAlert(`Импортирани са ${recs.length} дни (${getResolvedTimezone()}).`, 'success');
+        } catch (err) {
+          showAlert(`Невалиден JSON: ${err.message}`, 'error');
+        }
+      });
+
+      document.getElementById('loadDemoBtn').addEventListener('click', () => {
+        state.isDemo = true;
+        state.rawPayload = getDemoPayload();
+        state.records = normalizePayload(state.rawPayload, getResolvedTimezone(), state.days);
+        renderAll();
+        closeModal('jsonModal');
+        showAlert('Заредени са демо данните.', 'info');
+      });
+    });
+  </script>
+</body>
+</html>
